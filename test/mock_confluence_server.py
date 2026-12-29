@@ -18,6 +18,8 @@ from urllib.parse import parse_qs, urlsplit
 SPACE_KEY = "TEST"
 SPACE_ID = "393217"
 PAGE_ID = "123456"
+# Longer than the 128 KB Linux allows in one command argument
+PAGE_CONTENT = "<p>Existing content</p>" * 6000
 
 # In-memory page store keyed by page id
 pages = {
@@ -27,7 +29,7 @@ pages = {
         "title": "Test Change Log",
         "spaceId": SPACE_ID,
         "version": {"number": 1},
-        "body": {"storage": {"value": "<p>Existing content</p>", "representation": "storage"}},
+        "body": {"storage": {"value": PAGE_CONTENT, "representation": "storage"}},
     }
 }
 
