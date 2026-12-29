@@ -3,16 +3,17 @@ A lightweight mock Confluence REST API server for testing the GitHub action
 end-to-end without a real Confluence instance.
 
 Implements just enough of the Confluence API to support:
-  - GET /wiki/rest/api/space/{key}                     (get space id)
-  - GET /wiki/api/v2/pages/{id}                         (get current version)
-  - GET /wiki/rest/api/content/{id}?expand=body.storage (get existing content)
-  - PUT /wiki/api/v2/pages/{id}                         (update the page)
+  - GET /wiki/api/v2/spaces?keys={key}              (get space id)
+  - GET /wiki/api/v2/pages/{id}                     (get current version)
+  - GET /wiki/api/v2/pages/{id}?body-format=storage (get existing content)
+  - PUT /wiki/api/v2/pages/{id}                     (update the page)
 """
 
 import argparse
 import json
 import sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import parse_qs, urlsplit
 
 SPACE_KEY = "TEST"
 SPACE_ID = "393217"
@@ -50,31 +51,22 @@ class ConfluenceHandler(BaseHTTPRequestHandler):
         return {}
 
     def do_GET(self):
-        parts = self.path.split("?")[0].rstrip("/").split("/")
+        url = urlsplit(self.path)
+        query = parse_qs(url.query)
 
-        # GET /wiki/rest/api/space/{key}
-        if self.path.startswith("/wiki/rest/api/space/"):
-            key = parts[-1]
-            if key == SPACE_KEY:
-                self._send_json({"id": SPACE_ID, "key": SPACE_KEY})
-            else:
-                self._send_error(404, f"No space found with key : {key}")
+        # GET /wiki/api/v2/spaces?keys={key}
+        if url.path == "/wiki/api/v2/spaces":
+            found = SPACE_KEY in query.get("keys", [])
+            self._send_json({"results": [{"id": SPACE_ID, "key": SPACE_KEY}] if found else []})
             return
 
-        # GET /wiki/rest/api/content/{id}?expand=body.storage
-        if self.path.startswith("/wiki/rest/api/content/"):
-            page = pages.get(parts[-1])
+        # GET /wiki/api/v2/pages/{id}?body-format=storage
+        if url.path.startswith("/wiki/api/v2/pages/"):
+            page = pages.get(url.path.rstrip("/").split("/")[-1])
             if page:
-                self._send_json({"id": page["id"], "body": page["body"]})
-            else:
-                self._send_error(404, "Page not found")
-            return
-
-        # GET /wiki/api/v2/pages/{id}
-        if self.path.startswith("/wiki/api/v2/pages/"):
-            page = pages.get(parts[-1])
-            if page:
-                self._send_json(page)
+                # Confluence leaves the body empty unless a format is asked for
+                body = page["body"] if query.get("body-format") == ["storage"] else {}
+                self._send_json({**page, "body": body})
             else:
                 self._send_error(404, "Page not found")
             return

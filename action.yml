@@ -85,11 +85,11 @@ runs:
       shell: bash
       run: |
         response=$(curl --request GET \
-            --url "${{ env.confluenceBaseUrl }}/wiki/rest/api/space/${{ inputs.space_key }}" \
+            --url "${{ env.confluenceBaseUrl }}/wiki/api/v2/spaces?keys=${{ inputs.space_key }}" \
             --user '${{ inputs.email }}:${{ inputs.api_token }}' \
             --header 'Accept: application/json')
         echo "Response: $response"
-        spaceId=$(echo "$response" | jq -r '.id')
+        spaceId=$(echo "$response" | jq -r '.results[0].id')
         if [ "$spaceId" == "null" ]; then
           echo "Failed to fetch space id"
           exit 1
@@ -148,13 +148,14 @@ runs:
         html_content=$(<release_notes.html)
 
         response=$(curl --request GET \
-            --url "${{ env.confluenceBaseUrl }}/wiki/rest/api/content/${{ inputs.page_id }}?expand=body.storage" \
+            --url "${{ env.confluenceBaseUrl }}/wiki/api/v2/pages/${{ inputs.page_id }}?body-format=storage" \
             --user '${{ inputs.email }}:${{ inputs.api_token }}' \
             --header 'Accept: application/json')
         echo "Response: $response"
         existing_content=$(echo "$response" | jq -r '.body.storage.value')
         if [ "$existing_content" == "null" ]; then
-          $existing_content=""
+          echo "Failed to fetch existing page content"
+          exit 1
         fi
 
         # Prepare the payload
