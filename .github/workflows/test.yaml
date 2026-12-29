@@ -19,7 +19,7 @@ jobs:
         run: |
           python test/mock_confluence_server.py --port 8080 --space-key TEST --page-id 123456 &
           for i in $(seq 1 10); do
-            if curl -sf http://localhost:8080/wiki/rest/api/space/TEST >/dev/null; then
+            if curl -sf http://localhost:8080/wiki/api/v2/spaces?keys=TEST >/dev/null; then
               exit 0
             fi
             sleep 1
