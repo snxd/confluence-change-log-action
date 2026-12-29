@@ -159,13 +159,14 @@ runs:
         fi
 
         # Prepare the payload
+        printf '%s' "${html_content}${existing_content}" > page.html
         jq -n \
         --arg spaceId "${{ env.spaceId }}" \
         --argjson pageId "${{ inputs.page_id }}" \
         --argjson version "${{ env.nextVersion }}" \
         --arg status "${{ inputs.status }}" \
         --arg title "${{ inputs.title }}" \
-        --arg value "${html_content}${existing_content}" \
+        --rawfile value page.html \
         '{
             "spaceId": $spaceId,
             "id": $pageId,
@@ -187,7 +188,7 @@ runs:
             --header 'Accept: application/json' \
             --header 'Content-Type: application/json' \
             --data @payload.json)
-        rm -f payload.json
+        rm -f page.html payload.json
         echo "Response: $response"
         responseId=$(echo "$response" | jq -r '.id')
         echo "Response Page ID: $responseId"
